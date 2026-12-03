@@ -1,0 +1,341 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useAppData } from "@/lib/AppDataContext";
+import { Badge, Button, EmptyState, Input, Label } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import type { Proposal, ProposalVote, SetlistSong } from "@/lib/types/database";
+
+export function SetlistView({
+  initialSongs,
+  initialProposals,
+  initialVotes,
+}: {
+  initialSongs: SetlistSong[];
+  initialProposals: Proposal[];
+  initialVotes: ProposalVote[];
+}) {
+  const { profile, roster } = useAppData();
+  const [songs, setSongs] = useState(initialSongs);
+  const [proposals, setProposals] = useState(initialProposals);
+  const [votes, setVotes] = useState(initialVotes);
+  const [newSong, setNewSong] = useState({ title: "", artist: "", link: "" });
+  const [newProposal, setNewProposal] = useState({ title: "", artist: "", link: "" });
+  const [error, setError] = useState<string | null>(null);
+
+  const supabase = createClient();
+  const isAdmin = profile.app_role === "admin";
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("setlist-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "proposals" }, (payload) => {
+        if (payload.eventType === "INSERT") {
+          setProposals((prev) =>
+            prev.some((p) => p.id === payload.new.id) ? prev : [...prev, payload.new as Proposal],
+          );
+        } else if (payload.eventType === "DELETE") {
+          setProposals((prev) => prev.filter((p) => p.id !== payload.old.id));
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "proposal_votes" }, (payload) => {
+        if (payload.eventType === "INSERT") {
+          setVotes((prev) => [...prev, payload.new as ProposalVote]);
+        } else if (payload.eventType === "DELETE") {
+          setVotes((prev) =>
+            prev.filter(
+              (v) => !(v.proposal_id === payload.old.proposal_id && v.voter_id === payload.old.voter_id),
+            ),
+          );
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const myProposals = proposals.filter((p) => p.proposed_by === profile.id);
+  const myVoteCount = votes.filter((v) => v.voter_id === profile.id).length;
+
+  const candidates = useMemo(() => {
+    return [...proposals]
+      .map((p) => ({ proposal: p, votes: votes.filter((v) => v.proposal_id === p.id).length }))
+      .sort((a, b) => b.votes - a.votes || a.proposal.created_at.localeCompare(b.proposal.created_at));
+  }, [proposals, votes]);
+
+  async function addSong(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newSong.title) return;
+    const { data, error } = await supabase
+      .from("setlist_songs")
+      .insert({
+        title: newSong.title,
+        artist: newSong.artist || null,
+        link: newSong.link || null,
+        position: songs.length,
+        added_by: profile.id,
+      })
+      .select("*")
+      .single();
+    if (error || !data) return;
+    setSongs((prev) => [...prev, data as SetlistSong]);
+    setNewSong({ title: "", artist: "", link: "" });
+  }
+
+  async function removeSong(id: string) {
+    await supabase.from("setlist_songs").delete().eq("id", id);
+    setSongs((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  async function moveSong(id: string, dir: -1 | 1) {
+    const idx = songs.findIndex((s) => s.id === id);
+    const swapIdx = idx + dir;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= songs.length) return;
+    const reordered = [...songs];
+    [reordered[idx], reordered[swapIdx]] = [reordered[swapIdx], reordered[idx]];
+    reordered.forEach((s, i) => (s.position = i));
+    setSongs(reordered);
+    await Promise.all(
+      reordered.map((s) => supabase.from("setlist_songs").update({ position: s.position }).eq("id", s.id)),
+    );
+  }
+
+  async function addProposal(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!newProposal.title) return;
+    if (myProposals.length >= 5) {
+      setError("Ya tienes 5 propuestas activas.");
+      return;
+    }
+    const { data, error } = await supabase
+      .from("proposals")
+      .insert({
+        title: newProposal.title,
+        artist: newProposal.artist || null,
+        link: newProposal.link || null,
+        proposed_by: profile.id,
+      })
+      .select("*")
+      .single();
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    setProposals((prev) => [...prev, data as Proposal]);
+    setNewProposal({ title: "", artist: "", link: "" });
+  }
+
+  async function removeProposal(id: string) {
+    await supabase.from("proposals").delete().eq("id", id);
+    setProposals((prev) => prev.filter((p) => p.id !== id));
+    setVotes((prev) => prev.filter((v) => v.proposal_id !== id));
+  }
+
+  async function toggleVote(proposalId: string, alreadyVoted: boolean) {
+    setError(null);
+    if (alreadyVoted) {
+      await supabase.from("proposal_votes").delete().eq("proposal_id", proposalId).eq("voter_id", profile.id);
+      setVotes((prev) => prev.filter((v) => !(v.proposal_id === proposalId && v.voter_id === profile.id)));
+      return;
+    }
+    const { error } = await supabase
+      .from("proposal_votes")
+      .insert({ proposal_id: proposalId, voter_id: profile.id });
+    if (error) {
+      setError(error.message.includes("votar tu propia") || error.message.includes("3 votos") ? error.message : "No se pudo votar.");
+      return;
+    }
+    setVotes((prev) => [...prev, { proposal_id: proposalId, voter_id: profile.id, created_at: new Date().toISOString() }]);
+  }
+
+  async function promoteToSetlist(proposal: Proposal) {
+    const { data, error } = await supabase
+      .from("setlist_songs")
+      .insert({
+        title: proposal.title,
+        artist: proposal.artist,
+        link: proposal.link,
+        position: songs.length,
+        added_by: profile.id,
+      })
+      .select("*")
+      .single();
+    if (error || !data) return;
+    setSongs((prev) => [...prev, data as SetlistSong]);
+    await removeProposal(proposal.id);
+  }
+
+  return (
+    <div className="space-y-10">
+      <h1 className="font-display text-4xl tracking-wide text-neon">Setlist</h1>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          Temas actuales de la banda
+        </h2>
+        {songs.length === 0 ? (
+          <EmptyState>El setlist todavía está vacío.</EmptyState>
+        ) : (
+          <ol className="panel divide-y divide-[var(--border)]">
+            {songs.map((song, i) => (
+              <li key={song.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="w-6 text-sm text-[var(--text-faint)]">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{song.title}</p>
+                  {song.artist && <p className="truncate text-xs text-[var(--text-faint)]">{song.artist}</p>}
+                </div>
+                {song.link && (
+                  <a href={song.link} target="_blank" rel="noreferrer" className="text-xs text-[var(--neon-orange)] hover:underline">
+                    Escuchar
+                  </a>
+                )}
+                {isAdmin && (
+                  <div className="flex items-center gap-1">
+                    <IconBtn onClick={() => moveSong(song.id, -1)} disabled={i === 0} label="Subir">
+                      ↑
+                    </IconBtn>
+                    <IconBtn onClick={() => moveSong(song.id, 1)} disabled={i === songs.length - 1} label="Bajar">
+                      ↓
+                    </IconBtn>
+                    <IconBtn onClick={() => removeSong(song.id)} label="Quitar" danger>
+                      ✕
+                    </IconBtn>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {isAdmin && (
+          <form onSubmit={addSong} className="panel flex flex-wrap items-end gap-3 p-4">
+            <div className="min-w-[160px] flex-1">
+              <Label>Título</Label>
+              <Input value={newSong.title} onChange={(e) => setNewSong((s) => ({ ...s, title: e.target.value }))} />
+            </div>
+            <div className="min-w-[140px] flex-1">
+              <Label>Artista</Label>
+              <Input value={newSong.artist} onChange={(e) => setNewSong((s) => ({ ...s, artist: e.target.value }))} />
+            </div>
+            <div className="min-w-[160px] flex-1">
+              <Label>Enlace</Label>
+              <Input value={newSong.link} onChange={(e) => setNewSong((s) => ({ ...s, link: e.target.value }))} />
+            </div>
+            <Button type="submit" size="sm">
+              Añadir al setlist
+            </Button>
+          </form>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            Upcoming Hits — propón y vota
+          </h2>
+          <span className="text-xs text-[var(--text-faint)]">{myVoteCount}/3 votos usados</span>
+        </div>
+
+        {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="panel space-y-3 p-4">
+            <h3 className="text-sm font-medium text-[var(--text-muted)]">Tus propuestas ({myProposals.length}/5)</h3>
+            <div className="space-y-2">
+              {myProposals.map((p) => (
+                <div key={p.id} className="flex items-center justify-between rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2 text-sm">
+                  <span className="truncate">{p.title}</span>
+                  <button onClick={() => removeProposal(p.id)} className="cursor-pointer text-xs text-[var(--text-faint)] hover:text-[var(--danger)]">
+                    Quitar
+                  </button>
+                </div>
+              ))}
+            </div>
+            {myProposals.length < 5 && (
+              <form onSubmit={addProposal} className="space-y-2 border-t border-[var(--border)] pt-3">
+                <Input placeholder="Título del tema" value={newProposal.title} onChange={(e) => setNewProposal((s) => ({ ...s, title: e.target.value }))} />
+                <Input placeholder="Artista (opcional)" value={newProposal.artist} onChange={(e) => setNewProposal((s) => ({ ...s, artist: e.target.value }))} />
+                <Input placeholder="Enlace externo (opcional)" value={newProposal.link} onChange={(e) => setNewProposal((s) => ({ ...s, link: e.target.value }))} />
+                <Button type="submit" size="sm" className="w-full">
+                  Proponer tema
+                </Button>
+              </form>
+            )}
+          </div>
+
+          <div className="panel space-y-2 p-4">
+            <h3 className="text-sm font-medium text-[var(--text-muted)]">Candidatas</h3>
+            {candidates.length === 0 && <p className="text-sm text-[var(--text-faint)]">Nadie ha propuesto nada todavía.</p>}
+            <div className="space-y-2">
+              {candidates.map(({ proposal, votes: voteCount }) => {
+                const isMine = proposal.proposed_by === profile.id;
+                const voted = votes.some((v) => v.proposal_id === proposal.id && v.voter_id === profile.id);
+                const proposer = roster.find((m) => m.id === proposal.proposed_by);
+                return (
+                  <div key={proposal.id} className="flex items-center gap-3 rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{proposal.title}</p>
+                      <p className="truncate text-xs text-[var(--text-faint)]">
+                        {proposal.artist ? `${proposal.artist} · ` : ""}propuesto por {proposer?.full_name.split(" ")[0] ?? "—"}
+                      </p>
+                    </div>
+                    <Badge tone="success">{voteCount}</Badge>
+                    {isAdmin && (
+                      <button onClick={() => promoteToSetlist(proposal)} className="cursor-pointer text-xs text-[var(--neon-orange)] hover:underline">
+                        Al setlist
+                      </button>
+                    )}
+                    <button
+                      disabled={isMine || (!voted && myVoteCount >= 3)}
+                      onClick={() => toggleVote(proposal.id, voted)}
+                      className={cn(
+                        "cursor-pointer rounded-full border px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-30",
+                        voted
+                          ? "border-[var(--neon-orange)] bg-[var(--neon-orange)] text-[#1a0d06]"
+                          : "border-[var(--border-strong)] text-[var(--text-muted)]",
+                      )}
+                    >
+                      {voted ? "Votado" : "Votar"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function IconBtn({
+  children,
+  onClick,
+  disabled,
+  danger,
+  label,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={cn(
+        "flex h-6 w-6 cursor-pointer items-center justify-center rounded text-xs text-[var(--text-faint)] hover:bg-[var(--bg-elevated-2)] disabled:cursor-not-allowed disabled:opacity-20",
+        danger && "hover:text-[var(--danger)]",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
