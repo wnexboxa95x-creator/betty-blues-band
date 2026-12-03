@@ -34,15 +34,16 @@ export async function proxy(request: NextRequest) {
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
   }
 
-  if (user && isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
-  }
-
+  // Deliberately one-directional: an already-authenticated user who loads
+  // /login just sees the form (it client-redirects itself on submit success).
+  // Bouncing both ways here turned a single flaky getUser() call (e.g. during
+  // a token refresh race between concurrent requests) into an infinite
+  // redirect loop between "/" and "/login".
   return response;
 }
 

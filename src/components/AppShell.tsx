@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAppData } from "@/lib/AppDataContext";
 import { createClient } from "@/lib/supabase/client";
@@ -36,14 +36,15 @@ function NavIcon({ name }: { name: string }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { profile } = useAppData();
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    // Full navigation, same reasoning as the login page: let the cleared
+    // session cookie settle before the next request hits the proxy.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/login";
   }
 
   const items = NAV.filter((item) => !item.adminOnly || profile.app_role === "admin");

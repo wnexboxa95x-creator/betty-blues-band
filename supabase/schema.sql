@@ -271,6 +271,25 @@ create policy "votes_delete_self" on public.proposal_votes
   for delete to authenticated using (voter_id = auth.uid());
 
 -- ======================================================================
+-- Grants
+-- ======================================================================
+-- Creating tables with plain `create table` does NOT grant the PostgREST
+-- roles any access — RLS policies above only apply once these base grants
+-- exist, otherwise every query fails with "permission denied for table ...".
+
+grant usage on schema public to authenticated;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.events,
+  public.event_attendees,
+  public.messages,
+  public.setlist_songs,
+  public.proposals,
+  public.proposal_votes
+to authenticated;
+
+-- ======================================================================
 -- Realtime
 -- ======================================================================
 alter publication supabase_realtime add table public.messages;

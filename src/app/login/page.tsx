@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Input, Label } from "@/components/ui";
 import { LogoMark } from "@/components/LogoMark";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,8 +22,12 @@ export default function LoginPage() {
       setError("Email o contraseña incorrectos.");
       return;
     }
-    router.push("/");
-    router.refresh();
+    // A full navigation (not router.push) so the browser re-sends the
+    // just-written session cookie with the next request — router.push()
+    // fires its RSC fetch before that cookie write has settled, so the
+    // proxy still sees no session and bounces back to /login.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/";
   }
 
   return (
