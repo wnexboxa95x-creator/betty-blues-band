@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AvatarIcon } from "@/components/AvatarIcon";
 import { LogoMark } from "@/components/LogoMark";
 import { NotificationSetup } from "@/components/NotificationSetup";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { cn } from "@/lib/utils";
 
 const NAV: Array<{ href: string; label: string; icon: string; adminOnly?: boolean }> = [
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-7xl">
+      <ServiceWorkerRegister />
       {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-[var(--border)] px-5 py-6 md:flex">
         <Link href="/">
