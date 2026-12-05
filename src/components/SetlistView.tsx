@@ -22,10 +22,40 @@ export function SetlistView({
   const [votes, setVotes] = useState(initialVotes);
   const [newSong, setNewSong] = useState({ title: "", artist: "", link: "" });
   const [newProposal, setNewProposal] = useState({ title: "", artist: "", link: "" });
+  const [fillingSong, setFillingSong] = useState(false);
+  const [fillingProposal, setFillingProposal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const supabase = createClient();
   const isAdmin = profile.app_role === "admin";
+
+  // Pulls title/artist from YouTube or Spotify's public oEmbed metadata for
+  // the pasted link, filling only the fields the user hasn't typed into yet.
+  async function autofillFromLink(
+    link: string,
+    setForm: React.Dispatch<React.SetStateAction<{ title: string; artist: string; link: string }>>,
+    setLoading: (v: boolean) => void,
+  ) {
+    if (!link.trim()) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/link-metadata?url=${encodeURIComponent(link.trim())}`);
+      if (!res.ok) return;
+      const { metadata } = (await res.json()) as {
+        metadata: { title: string; artist: string | null } | null;
+      };
+      if (!metadata) return;
+      setForm((prev) => ({
+        ...prev,
+        title: prev.title || metadata.title,
+        artist: prev.artist || metadata.artist || prev.artist,
+      }));
+    } catch {
+      // Silently ignore — the fields just stay empty for manual entry.
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
     const channel = supabase
@@ -214,16 +244,21 @@ export function SetlistView({
         {isAdmin && (
           <form onSubmit={addSong} className="panel flex flex-wrap items-end gap-3 p-4">
             <div className="min-w-[160px] flex-1">
-              <Label>Título</Label>
+              <Label>Enlace (YouTube o Spotify rellena el resto)</Label>
+              <Input
+                value={newSong.link}
+                onChange={(e) => setNewSong((s) => ({ ...s, link: e.target.value }))}
+                onBlur={(e) => autofillFromLink(e.target.value, setNewSong, setFillingSong)}
+                placeholder="https://…"
+              />
+            </div>
+            <div className="min-w-[160px] flex-1">
+              <Label>{fillingSong ? "Título (buscando…)" : "Título"}</Label>
               <Input value={newSong.title} onChange={(e) => setNewSong((s) => ({ ...s, title: e.target.value }))} />
             </div>
             <div className="min-w-[140px] flex-1">
               <Label>Artista</Label>
               <Input value={newSong.artist} onChange={(e) => setNewSong((s) => ({ ...s, artist: e.target.value }))} />
-            </div>
-            <div className="min-w-[160px] flex-1">
-              <Label>Enlace</Label>
-              <Input value={newSong.link} onChange={(e) => setNewSong((s) => ({ ...s, link: e.target.value }))} />
             </div>
             <Button type="submit" size="sm">
               Añadir al setlist
@@ -257,9 +292,18 @@ export function SetlistView({
             </div>
             {myProposals.length < 5 && (
               <form onSubmit={addProposal} className="space-y-2 border-t border-[var(--border)] pt-3">
-                <Input placeholder="Título del tema" value={newProposal.title} onChange={(e) => setNewProposal((s) => ({ ...s, title: e.target.value }))} />
+                <Input
+                  placeholder="Enlace de YouTube o Spotify (rellena el título solo)"
+                  value={newProposal.link}
+                  onChange={(e) => setNewProposal((s) => ({ ...s, link: e.target.value }))}
+                  onBlur={(e) => autofillFromLink(e.target.value, setNewProposal, setFillingProposal)}
+                />
+                <Input
+                  placeholder={fillingProposal ? "Buscando título…" : "Título del tema"}
+                  value={newProposal.title}
+                  onChange={(e) => setNewProposal((s) => ({ ...s, title: e.target.value }))}
+                />
                 <Input placeholder="Artista (opcional)" value={newProposal.artist} onChange={(e) => setNewProposal((s) => ({ ...s, artist: e.target.value }))} />
-                <Input placeholder="Enlace externo (opcional)" value={newProposal.link} onChange={(e) => setNewProposal((s) => ({ ...s, link: e.target.value }))} />
                 <Button type="submit" size="sm" className="w-full">
                   Proponer tema
                 </Button>
