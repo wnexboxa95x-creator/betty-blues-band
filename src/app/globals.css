@@ -61,6 +61,9 @@
 
 html {
   color-scheme: dark;
+  /* Bumps every rem-based text size (and most spacing) up ~12.5% app-wide —
+   * simpler and more consistent than resizing each screen individually. */
+  font-size: 118.75%;
 }
 
 body {
