@@ -32,7 +32,7 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div>
         <p className="text-sm text-[var(--text-muted)]">Hola, {profile?.full_name.split(" ")[0]}</p>
-        <h1 className="font-display text-4xl tracking-wide text-neon">La sala de ensayo</h1>
+        <h1 className="font-display text-4xl tracking-wide text-neon">La Nave</h1>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
