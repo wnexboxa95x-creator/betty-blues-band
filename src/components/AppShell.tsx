@@ -99,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile top bar */}
       <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 py-3 backdrop-blur md:hidden">
         <Link href="/">
-          <LogoMark size="sm" />
+          <LogoMark size="xs" />
         </Link>
         <button
           onClick={() => setMobileOpen((v) => !v)}
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-[var(--bg)] pt-16 md:hidden">
+        <div className="fixed inset-0 z-30 bg-[var(--bg)] pt-28 md:hidden">
           <nav className="flex flex-col gap-1 p-4">
             {items.map((item) => (
               <Link
@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 px-4 pt-20 pb-16 md:px-10 md:pt-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pt-28 pb-16 md:px-10 md:pt-10">{children}</main>
     </div>
   );
 }
