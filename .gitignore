@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# never commit — contains real credentials
+_ORIGINALES/Acceso App Betty Blues.txt
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

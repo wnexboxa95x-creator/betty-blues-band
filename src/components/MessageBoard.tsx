@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/lib/AppDataContext";
 import { AvatarIcon } from "@/components/AvatarIcon";
 import { Button, Textarea } from "@/components/ui";
+import { notifyBand } from "@/lib/notify";
 import { cn, initials, renderMessageBody, timeAgo } from "@/lib/utils";
 import type { Message } from "@/lib/types/database";
 
@@ -61,6 +62,7 @@ export function MessageBoard({ initialMessages }: { initialMessages: Message[] }
     if (error) return;
     setDraft("");
     setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data as Message]));
+    notifyBand(profile.full_name, body.slice(0, 120), "/mensajes");
   }
 
   async function removeMessage(id: string) {

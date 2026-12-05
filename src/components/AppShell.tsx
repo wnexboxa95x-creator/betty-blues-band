@@ -7,6 +7,7 @@ import { useAppData } from "@/lib/AppDataContext";
 import { createClient } from "@/lib/supabase/client";
 import { AvatarIcon } from "@/components/AvatarIcon";
 import { LogoMark } from "@/components/LogoMark";
+import { NotificationSetup } from "@/components/NotificationSetup";
 import { cn } from "@/lib/utils";
 
 const NAV: Array<{ href: string; label: string; icon: string; adminOnly?: boolean }> = [
@@ -78,6 +79,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
+        <NotificationSetup />
+
         <div className="flex items-center gap-3 border-t border-[var(--border)] pt-4">
           <AvatarIcon instrument={profile.instrument} size={36} />
           <div className="min-w-0 flex-1">
@@ -131,9 +134,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
+            <div className="mt-4 border-t border-[var(--border)] pt-4">
+              <NotificationSetup />
+            </div>
             <button
               onClick={handleLogout}
-              className="mt-4 flex items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-medium text-[var(--danger)]"
+              className="flex items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-medium text-[var(--danger)]"
             >
               Cerrar sesión
             </button>

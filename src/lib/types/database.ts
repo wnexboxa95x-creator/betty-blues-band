@@ -68,6 +68,15 @@ export type ProposalVote = {
   created_at: string;
 };
 
+export type PushSubscriptionRow = {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+};
+
 type ProfileInsert = {
   id: string;
   full_name: string;
@@ -128,6 +137,15 @@ type ProposalVoteInsert = {
   created_at?: string;
 };
 
+type PushSubscriptionInsert = {
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  id?: string;
+  created_at?: string;
+};
+
 // Minimal Database type for the Supabase client generics. Hand-written to
 // match schema.sql; regenerate with `supabase gen types` if the schema
 // evolves significantly.
@@ -177,6 +195,12 @@ export type Database = {
         Row: ProposalVote;
         Insert: ProposalVoteInsert;
         Update: Partial<ProposalVoteInsert>;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: PushSubscriptionInsert;
+        Update: Partial<PushSubscriptionInsert>;
         Relationships: [];
       };
     };

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/lib/AppDataContext";
 import { Badge, Button, EmptyState, Input, Label } from "@/components/ui";
+import { notifyBand } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import type { Proposal, ProposalVote, SetlistSong } from "@/lib/types/database";
 
@@ -158,6 +159,11 @@ export function SetlistView({
     }
     setProposals((prev) => [...prev, data as Proposal]);
     setNewProposal({ title: "", artist: "", link: "" });
+    notifyBand(
+      "Nueva propuesta de tema",
+      newProposal.artist ? `${newProposal.title} · ${newProposal.artist}` : newProposal.title,
+      "/setlist",
+    );
   }
 
   async function removeProposal(id: string) {

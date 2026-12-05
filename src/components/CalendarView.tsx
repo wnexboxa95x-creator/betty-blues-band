@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/lib/AppDataContext";
 import { Badge, Button, EmptyState, Input, Label, Modal, Select, Textarea } from "@/components/ui";
 import { AvatarIcon } from "@/components/AvatarIcon";
+import { notifyBand } from "@/lib/notify";
 import {
   EVENT_TYPE_LABEL,
   cn,
@@ -65,6 +66,7 @@ export function CalendarView({
 
     if (error || !data) return;
     setEvents((prev) => [...prev, data as BandEvent]);
+    notifyBand(`Nuevo ${EVENT_TYPE_LABEL[form.type].toLowerCase()}`, form.title, "/calendario");
 
     const invited = Array.from(new Set([...form.invited, profile.id]));
     const rows = invited.map((user_id) => ({
