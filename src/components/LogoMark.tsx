@@ -1,18 +1,27 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
+const ASPECT_RATIO = 672 / 900; // logo.webp is 900x672
+
+const WIDTHS = {
+  sm: 110,
+  md: 180,
+  lg: 320,
+};
+
 export function LogoMark({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
-  const sizes = {
-    sm: "text-xl",
-    md: "text-3xl",
-    lg: "text-6xl md:text-7xl",
-  };
+  const width = WIDTHS[size];
+  const height = Math.round(width * ASPECT_RATIO);
 
   return (
-    <div className={cn("font-display leading-none", sizes[size], className)}>
-      <span className="text-neon">Betty</span>
-      <span className="block text-neon-orange" style={{ color: "var(--neon-orange)" }}>
-        Blues
-      </span>
-    </div>
+    <Image
+      src="/logo.webp"
+      alt="Betty Blues"
+      width={width}
+      height={height}
+      priority
+      className={cn("h-auto", className)}
+      style={{ width, maxWidth: "100%" }}
+    />
   );
 }
