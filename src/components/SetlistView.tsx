@@ -221,7 +221,7 @@ export function SetlistView({
               onClick={() => setEditingSetlist((v) => !v)}
               className="cursor-pointer text-xs font-medium text-[var(--neon-orange)] hover:underline"
             >
-              {editingSetlist ? "Listo" : "✏️ Editar lista"}
+              {editingSetlist ? "Listo" : "Editar lista"}
             </button>
           )}
         </div>

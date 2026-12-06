@@ -66,6 +66,14 @@ html {
   font-size: 118.75%;
 }
 
+@media (max-width: 768px) {
+  html {
+    /* Desktop's bump reads fine there, but the same size feels small on a
+     * phone screen — push it further just for narrow viewports. */
+    font-size: 137.5%;
+  }
+}
+
 body {
   background:
     radial-gradient(ellipse 900px 500px at 15% -10%, rgba(233, 84, 31, 0.08), transparent 60%),
