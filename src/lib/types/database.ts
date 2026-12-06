@@ -43,6 +43,13 @@ export type Message = {
   created_at: string;
 };
 
+export type MessageReaction = {
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+};
+
 export type SetlistSong = {
   id: string;
   title: string;
@@ -146,6 +153,13 @@ type PushSubscriptionInsert = {
   created_at?: string;
 };
 
+type MessageReactionInsert = {
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at?: string;
+};
+
 // Minimal Database type for the Supabase client generics. Hand-written to
 // match schema.sql; regenerate with `supabase gen types` if the schema
 // evolves significantly.
@@ -201,6 +215,12 @@ export type Database = {
         Row: PushSubscriptionRow;
         Insert: PushSubscriptionInsert;
         Update: Partial<PushSubscriptionInsert>;
+        Relationships: [];
+      };
+      message_reactions: {
+        Row: MessageReaction;
+        Insert: MessageReactionInsert;
+        Update: Partial<MessageReactionInsert>;
         Relationships: [];
       };
     };

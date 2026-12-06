@@ -319,9 +319,35 @@ create policy "push_subs_delete_own" on public.push_subscriptions
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 -- ======================================================================
+-- Reacciones a mensajes
+-- ======================================================================
+
+create table public.message_reactions (
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  emoji text not null,
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id, emoji)
+);
+
+alter table public.message_reactions enable row level security;
+
+create policy "reactions_select_all" on public.message_reactions
+  for select to authenticated using (true);
+
+create policy "reactions_insert_own" on public.message_reactions
+  for insert to authenticated with check (user_id = auth.uid());
+
+create policy "reactions_delete_own" on public.message_reactions
+  for delete to authenticated using (user_id = auth.uid());
+
+grant select, insert, delete on public.message_reactions to authenticated;
+
+-- ======================================================================
 -- Realtime
 -- ======================================================================
 alter publication supabase_realtime add table public.messages;
 alter publication supabase_realtime add table public.proposals;
 alter publication supabase_realtime add table public.proposal_votes;
 alter publication supabase_realtime add table public.event_attendees;
+alter publication supabase_realtime add table public.message_reactions;

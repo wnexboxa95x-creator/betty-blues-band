@@ -7,13 +7,23 @@ import { AvatarIcon } from "@/components/AvatarIcon";
 import { Button, Textarea } from "@/components/ui";
 import { notifyBand } from "@/lib/notify";
 import { cn, initials, renderMessageBody, timeAgo } from "@/lib/utils";
-import type { Message } from "@/lib/types/database";
+import type { Message, MessageReaction } from "@/lib/types/database";
 
-export function MessageBoard({ initialMessages }: { initialMessages: Message[] }) {
+const EMOJI_OPTIONS = ["👍", "❤️", "😂", "🔥", "🎸", "👏"];
+
+export function MessageBoard({
+  initialMessages,
+  initialReactions,
+}: {
+  initialMessages: Message[];
+  initialReactions: MessageReaction[];
+}) {
   const { profile, roster } = useAppData();
   const [messages, setMessages] = useState(initialMessages);
+  const [reactions, setReactions] = useState(initialReactions);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const supabase = createClient();
 
@@ -39,6 +49,28 @@ export function MessageBoard({ initialMessages }: { initialMessages: Message[] }
         { event: "DELETE", schema: "public", table: "messages" },
         (payload) => {
           setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_reactions" },
+        (payload) => {
+          const r = payload.new as MessageReaction;
+          setReactions((prev) =>
+            prev.some((p) => p.message_id === r.message_id && p.user_id === r.user_id && p.emoji === r.emoji)
+              ? prev
+              : [...prev, r],
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "message_reactions" },
+        (payload) => {
+          const r = payload.old as MessageReaction;
+          setReactions((prev) =>
+            prev.filter((p) => !(p.message_id === r.message_id && p.user_id === r.user_id && p.emoji === r.emoji)),
+          );
         },
       )
       .subscribe();
@@ -70,6 +102,45 @@ export function MessageBoard({ initialMessages }: { initialMessages: Message[] }
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
+  function reactionsFor(messageId: string) {
+    const mine = new Set<string>();
+    const counts = new Map<string, number>();
+    for (const r of reactions) {
+      if (r.message_id !== messageId) continue;
+      counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1);
+      if (r.user_id === profile.id) mine.add(r.emoji);
+    }
+    return [...counts.entries()].map(([emoji, count]) => ({ emoji, count, mine: mine.has(emoji) }));
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    setPickerFor(null);
+    const alreadyMine = reactions.some(
+      (r) => r.message_id === messageId && r.user_id === profile.id && r.emoji === emoji,
+    );
+    if (alreadyMine) {
+      await supabase
+        .from("message_reactions")
+        .delete()
+        .eq("message_id", messageId)
+        .eq("user_id", profile.id)
+        .eq("emoji", emoji);
+      setReactions((prev) =>
+        prev.filter((r) => !(r.message_id === messageId && r.user_id === profile.id && r.emoji === emoji)),
+      );
+    } else {
+      const { error } = await supabase
+        .from("message_reactions")
+        .insert({ message_id: messageId, user_id: profile.id, emoji });
+      if (!error) {
+        setReactions((prev) => [
+          ...prev,
+          { message_id: messageId, user_id: profile.id, emoji, created_at: new Date().toISOString() },
+        ]);
+      }
+    }
+  }
+
   return (
     <div className="flex h-[calc(100dvh-7rem)] flex-col md:h-[calc(100dvh-5rem)]">
       <h1 className="font-display mb-5 text-4xl tracking-wide text-neon">Mensajes</h1>
@@ -83,6 +154,7 @@ export function MessageBoard({ initialMessages }: { initialMessages: Message[] }
         {messages.map((m) => {
           const author = roster.find((p) => p.id === m.author_id);
           const mine = m.author_id === profile.id;
+          const msgReactions = reactionsFor(m.id);
           return (
             <div key={m.id} className={cn("flex items-start gap-3", mine && "flex-row-reverse")}>
               {author ? (
@@ -116,6 +188,49 @@ export function MessageBoard({ initialMessages }: { initialMessages: Message[] }
                   )}
                   dangerouslySetInnerHTML={{ __html: renderMessageBody(m.body) }}
                 />
+
+                <div className={cn("mt-1 flex flex-wrap items-center gap-1", mine && "justify-end")}>
+                  {msgReactions.map(({ emoji, count, mine: isMine }) => (
+                    <button
+                      key={emoji}
+                      onClick={() => toggleReaction(m.id, emoji)}
+                      className={cn(
+                        "cursor-pointer rounded-full border px-1.5 py-0.5 text-xs leading-none",
+                        isMine
+                          ? "border-[var(--neon-orange)] bg-[var(--rust-dim)]"
+                          : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)]",
+                      )}
+                    >
+                      {emoji} {count}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setPickerFor((p) => (p === m.id ? null : m.id))}
+                    aria-label="Añadir reacción"
+                    className="cursor-pointer rounded-full border border-[var(--border)] px-1.5 py-0.5 text-xs leading-none text-[var(--text-faint)] hover:text-[var(--text)]"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {pickerFor === m.id && (
+                  <div
+                    className={cn(
+                      "mt-1 flex gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 w-fit",
+                      mine && "ml-auto",
+                    )}
+                  >
+                    {EMOJI_OPTIONS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        onClick={() => toggleReaction(m.id, emoji)}
+                        className="cursor-pointer text-base leading-none hover:scale-125 transition-transform"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           );
