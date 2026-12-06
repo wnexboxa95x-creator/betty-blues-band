@@ -35,7 +35,7 @@ export default async function DashboardPage() {
         <h1 className="font-display text-4xl tracking-wide text-neon">La Nave</h1>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-3">
         <DashCard title="Próximas fechas" href="/calendario" emptyLabel="Sin eventos en el calendario">
           {(events as BandEvent[] | null)?.map((e) => (
             <Link
@@ -44,7 +44,7 @@ export default async function DashboardPage() {
               className="block rounded-lg px-3 py-2.5 hover:bg-[var(--bg-elevated-2)]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium">{e.title}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.title}</span>
                 <Badge tone="amber">{EVENT_TYPE_LABEL[e.type]}</Badge>
               </div>
               <p className="mt-0.5 text-xs text-[var(--text-faint)]">
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
           {(messages as Message[] | null)?.map((m) => (
             <div key={m.id} className="rounded-lg px-3 py-2.5">
               <p
-                className="line-clamp-2 text-sm"
+                className="line-clamp-2 min-w-0 text-sm break-words"
                 dangerouslySetInnerHTML={{ __html: renderMessageBody(m.body) }}
               />
               <p className="mt-0.5 text-xs text-[var(--text-faint)]">{timeAgo(m.created_at)}</p>
@@ -69,8 +69,8 @@ export default async function DashboardPage() {
         <DashCard title="Candidatas al setlist" href="/setlist" emptyLabel="Nadie ha propuesto temas aún">
           {topCandidates.map((p) => (
             <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5">
-              <span className="truncate text-sm font-medium">{p.title}</span>
-              <Badge tone="success">{voteCounts.get(p.id) ?? 0} votos</Badge>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.title}</span>
+              <Badge tone="success">{voteCounts.get(p.id) ?? 0}</Badge>
             </div>
           ))}
         </DashCard>
@@ -97,10 +97,10 @@ function DashCard({
 }) {
   const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
-    <div className="panel p-2">
-      <div className="flex items-center justify-between px-3 pt-2 pb-1">
-        <h2 className="text-sm font-semibold text-[var(--text-muted)]">{title}</h2>
-        <Link href={href} className="text-xs text-[var(--neon-orange)] hover:underline">
+    <div className="panel min-w-0 p-2">
+      <div className="flex items-center justify-between gap-2 px-3 pt-2 pb-1">
+        <h2 className="min-w-0 truncate text-sm font-semibold text-[var(--text-muted)]">{title}</h2>
+        <Link href={href} className="shrink-0 text-xs text-[var(--neon-orange)] hover:underline">
           Ver todo
         </Link>
       </div>

@@ -295,9 +295,9 @@ export function SetlistView({
             <h3 className="text-sm font-medium text-[var(--text-muted)]">Tus propuestas ({myProposals.length}/5)</h3>
             <div className="space-y-2">
               {myProposals.map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2 text-sm">
-                  <span className="truncate">{p.title}</span>
-                  <button onClick={() => removeProposal(p.id)} className="cursor-pointer text-xs text-[var(--text-faint)] hover:text-[var(--danger)]">
+                <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                  <button onClick={() => removeProposal(p.id)} className="shrink-0 cursor-pointer text-xs text-[var(--text-faint)] hover:text-[var(--danger)]">
                     Quitar
                   </button>
                 </div>

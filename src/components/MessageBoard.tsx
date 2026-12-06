@@ -181,7 +181,7 @@ export function MessageBoard({
                 </div>
                 <div
                   className={cn(
-                    "inline-block rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed [&_a]:text-[var(--neon-amber)] [&_a]:underline",
+                    "inline-block rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed break-words [&_a]:text-[var(--neon-amber)] [&_a]:underline [&_a]:break-all",
                     mine
                       ? "rounded-tr-sm bg-[var(--rust-dim)] text-[var(--text)]"
                       : "rounded-tl-sm bg-[var(--bg-elevated-2)]",

@@ -75,6 +75,10 @@ html {
 }
 
 body {
+  /* Safety net: an unbreakable string in a flex/grid row somewhere missing
+   * min-w-0 can otherwise stretch the whole page wider than the viewport
+   * (happened on the dashboard cards) — clip rather than let that happen. */
+  overflow-x: hidden;
   background:
     radial-gradient(ellipse 900px 500px at 15% -10%, rgba(233, 84, 31, 0.08), transparent 60%),
     radial-gradient(ellipse 700px 500px at 100% 0%, rgba(255, 196, 107, 0.05), transparent 55%),
