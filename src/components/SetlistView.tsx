@@ -26,6 +26,7 @@ export function SetlistView({
   const [fillingSong, setFillingSong] = useState(false);
   const [fillingProposal, setFillingProposal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingSetlist, setEditingSetlist] = useState(false);
 
   const supabase = createClient();
   const isAdmin = profile.app_role === "admin";
@@ -211,27 +212,33 @@ export function SetlistView({
       <h1 className="font-display text-4xl tracking-wide text-neon">Setlist</h1>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-          Temas actuales de la banda
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            Temas actuales de la banda
+          </h2>
+          {isAdmin && songs.length > 0 && (
+            <button
+              onClick={() => setEditingSetlist((v) => !v)}
+              className="cursor-pointer text-xs font-medium text-[var(--neon-orange)] hover:underline"
+            >
+              {editingSetlist ? "Listo" : "✏️ Editar lista"}
+            </button>
+          )}
+        </div>
         {songs.length === 0 ? (
           <EmptyState>El setlist todavía está vacío.</EmptyState>
         ) : (
           <ol className="panel divide-y divide-[var(--border)]">
             {songs.map((song, i) => (
-              <li key={song.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="w-6 text-sm text-[var(--text-faint)]">{i + 1}</span>
+              <li key={song.id} className="flex items-center gap-2 px-4 py-3">
+                <span className="w-5 shrink-0 text-sm text-[var(--text-faint)]">{i + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{song.title}</p>
-                  {song.artist && <p className="truncate text-xs text-[var(--text-faint)]">{song.artist}</p>}
+                  <p className="text-sm font-medium">{song.title}</p>
+                  {song.artist && <p className="text-xs text-[var(--text-faint)]">{song.artist}</p>}
                 </div>
-                {song.link && (
-                  <a href={song.link} target="_blank" rel="noreferrer" className="text-xs text-[var(--neon-orange)] hover:underline">
-                    Escuchar
-                  </a>
-                )}
-                {isAdmin && (
-                  <div className="flex items-center gap-1">
+                {song.link && <ListenLink href={song.link} />}
+                {isAdmin && editingSetlist && (
+                  <div className="flex shrink-0 items-center gap-1">
                     <IconBtn onClick={() => moveSong(song.id, -1)} disabled={i === 0} label="Subir">
                       ↑
                     </IconBtn>
@@ -326,31 +333,32 @@ export function SetlistView({
                 const voted = votes.some((v) => v.proposal_id === proposal.id && v.voter_id === profile.id);
                 const proposer = roster.find((m) => m.id === proposal.proposed_by);
                 return (
-                  <div key={proposal.id} className="flex items-center gap-3 rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{proposal.title}</p>
-                      <p className="truncate text-xs text-[var(--text-faint)]">
-                        {proposal.artist ? `${proposal.artist} · ` : ""}propuesto por {proposer?.full_name.split(" ")[0] ?? "—"}
-                      </p>
-                    </div>
-                    <Badge tone="success">{voteCount}</Badge>
-                    {isAdmin && (
-                      <button onClick={() => promoteToSetlist(proposal)} className="cursor-pointer text-xs text-[var(--neon-orange)] hover:underline">
-                        Al setlist
-                      </button>
-                    )}
-                    <button
-                      disabled={isMine || (!voted && myVoteCount >= 3)}
-                      onClick={() => toggleVote(proposal.id, voted)}
-                      className={cn(
-                        "cursor-pointer rounded-full border px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-30",
-                        voted
-                          ? "border-[var(--neon-orange)] bg-[var(--neon-orange)] text-[#1a0d06]"
-                          : "border-[var(--border-strong)] text-[var(--text-muted)]",
+                  <div key={proposal.id} className="rounded-lg bg-[var(--bg-elevated-2)] px-3 py-2.5">
+                    <p className="text-sm font-medium">{proposal.title}</p>
+                    <p className="truncate text-xs text-[var(--text-faint)]">
+                      {proposal.artist ? `${proposal.artist} · ` : ""}propuesto por {proposer?.full_name.split(" ")[0] ?? "—"}
+                    </p>
+                    <div className="mt-2 flex items-center gap-3">
+                      {proposal.link && <ListenLink href={proposal.link} />}
+                      <Badge tone="success">{voteCount}</Badge>
+                      {isAdmin && (
+                        <button onClick={() => promoteToSetlist(proposal)} className="cursor-pointer whitespace-nowrap text-xs text-[var(--neon-orange)] hover:underline">
+                          Al setlist
+                        </button>
                       )}
-                    >
-                      {voted ? "Votado" : "Votar"}
-                    </button>
+                      <button
+                        disabled={isMine || (!voted && myVoteCount >= 3)}
+                        onClick={() => toggleVote(proposal.id, voted)}
+                        className={cn(
+                          "ml-auto cursor-pointer rounded-full border px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-30",
+                          voted
+                            ? "border-[var(--neon-orange)] bg-[var(--neon-orange)] text-[#1a0d06]"
+                            : "border-[var(--border-strong)] text-[var(--text-muted)]",
+                        )}
+                      >
+                        {voted ? "Votado" : "Votar"}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -359,6 +367,23 @@ export function SetlistView({
         </div>
       </section>
     </div>
+  );
+}
+
+function ListenLink({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title="Escuchar"
+      aria-label="Escuchar"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[var(--neon-orange)] hover:bg-[var(--bg-elevated-2)]"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 translate-x-px">
+        <path d="M7 5.5v13a1 1 0 0 0 1.5.87l11-6.5a1 1 0 0 0 0-1.74l-11-6.5A1 1 0 0 0 7 5.5Z" />
+      </svg>
+    </a>
   );
 }
 
