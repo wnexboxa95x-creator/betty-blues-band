@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login"];
+// Static files that must be fetchable with no session: the browser (and
+// external tools like Chrome's installability check or a TWA builder)
+// request these before — or entirely without — ever logging in.
+const PUBLIC_PATHS = ["/login", "/manifest.json", "/sw.js", "/.well-known"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
