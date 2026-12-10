@@ -93,6 +93,14 @@ export function SetlistView({
   const myProposals = proposals.filter((p) => p.proposed_by === profile.id);
   const myVoteCount = votes.filter((v) => v.voter_id === profile.id).length;
 
+  // Límite real: 3 votos por cada compañero que proponga temas, no 3 en
+  // total. Cuenta, de mis votos, cuántos caen en propuestas de ese proponente.
+  function votesForProposer(proposerId: string) {
+    return votes.filter(
+      (v) => v.voter_id === profile.id && proposals.find((p) => p.id === v.proposal_id)?.proposed_by === proposerId,
+    ).length;
+  }
+
   const candidates = useMemo(() => {
     return [...proposals]
       .map((p) => ({ proposal: p, votes: votes.filter((v) => v.proposal_id === p.id).length }))
@@ -285,7 +293,9 @@ export function SetlistView({
           <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Upcoming Hits — propón y vota
           </h2>
-          <span className="text-xs text-[var(--text-faint)]">{myVoteCount}/3 votos usados</span>
+          <span className="text-xs text-[var(--text-faint)]">
+            {myVoteCount} votos usados · máx. 3 por compañero
+          </span>
         </div>
 
         {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
@@ -347,7 +357,7 @@ export function SetlistView({
                         </button>
                       )}
                       <button
-                        disabled={isMine || (!voted && myVoteCount >= 3)}
+                        disabled={isMine || (!voted && votesForProposer(proposal.proposed_by) >= 3)}
                         onClick={() => toggleVote(proposal.id, voted)}
                         className={cn(
                           "ml-auto cursor-pointer rounded-full border px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-30",

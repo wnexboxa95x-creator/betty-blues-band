@@ -136,7 +136,9 @@ create trigger trg_proposal_limit
   before insert on public.proposals
   for each row execute function public.check_proposal_limit();
 
--- Límite de 3 votos por músico y prohibición de autovotarse.
+-- Límite de 3 votos por proponente (no 3 en total) y prohibición de
+-- autovotarse: cada músico puede votar hasta 3 temas de CADA compañero que
+-- haya propuesto canciones, no solo 3 votos en conjunto.
 create or replace function public.check_vote_limit()
 returns trigger
 language plpgsql
@@ -150,8 +152,13 @@ begin
     raise exception 'No puedes votar tu propia propuesta.';
   end if;
 
-  if (select count(*) from public.proposal_votes where voter_id = new.voter_id) >= 3 then
-    raise exception 'Ya has usado tus 3 votos. Quita uno para votar otra candidata.';
+  if (
+    select count(*)
+    from public.proposal_votes pv
+    join public.proposals p on p.id = pv.proposal_id
+    where pv.voter_id = new.voter_id and p.proposed_by = proposer
+  ) >= 3 then
+    raise exception 'Ya has usado tus 3 votos para este compañero. Quita uno para votar otra de sus candidatas.';
   end if;
 
   return new;
