@@ -73,7 +73,10 @@ export function SetlistView({
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "proposal_votes" }, (payload) => {
         if (payload.eventType === "INSERT") {
-          setVotes((prev) => [...prev, payload.new as ProposalVote]);
+          const v = payload.new as ProposalVote;
+          setVotes((prev) =>
+            prev.some((p) => p.proposal_id === v.proposal_id && p.voter_id === v.voter_id) ? prev : [...prev, v],
+          );
         } else if (payload.eventType === "DELETE") {
           setVotes((prev) =>
             prev.filter(
