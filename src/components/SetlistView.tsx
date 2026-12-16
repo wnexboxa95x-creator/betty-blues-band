@@ -110,6 +110,45 @@ export function SetlistView({
       .sort((a, b) => b.votes - a.votes || a.proposal.created_at.localeCompare(b.proposal.created_at));
   }, [proposals, votes]);
 
+  // CSV: una celda se encierra entre comillas solo si lo necesita, y las
+  // comillas internas se duplican (regla estándar de escapado de CSV).
+  function csvCell(value: string | number) {
+    const s = String(value);
+    return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  // Top 15 por votos, más cualquier propuesta empatada con el puesto 15 (para
+  // no excluir arbitrariamente a una candidata con los mismos votos que la
+  // última del corte). Usa ";" como separador porque Excel en español lo
+  // espera por defecto al abrir un .csv con doble clic.
+  function exportTop15() {
+    const n = 15;
+    const cutoffVotes = candidates[Math.min(n, candidates.length) - 1]?.votes ?? 0;
+    const hasOverflow = candidates.length > n;
+    const rows = candidates
+      .filter((c, i) => i < n || c.votes === cutoffVotes)
+      .map((c) => ({ ...c, tie: hasOverflow && c.votes === cutoffVotes }));
+
+    const header = ["#", "Título", "Artista", "Propuesto por", "Votos", "Nota"];
+    const lines = [header, ...rows.map((r, i) => [
+      i + 1,
+      r.proposal.title,
+      r.proposal.artist ?? "",
+      roster.find((m) => m.id === r.proposal.proposed_by)?.full_name ?? "",
+      r.votes,
+      r.tie ? `Empate en el puesto ${n}` : "",
+    ])].map((cols) => cols.map(csvCell).join(";"));
+
+    // BOM inicial para que Excel detecte UTF-8 y no rompa los acentos/ñ.
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `top-15-temas-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function addSong(e: React.FormEvent) {
     e.preventDefault();
     if (!newSong.title) return;
@@ -338,7 +377,17 @@ export function SetlistView({
           </div>
 
           <div className="panel space-y-2 p-4">
-            <h3 className="text-sm font-medium text-[var(--text-muted)]">Candidatas</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-[var(--text-muted)]">Candidatas</h3>
+              {isAdmin && candidates.length > 0 && (
+                <button
+                  onClick={exportTop15}
+                  className="cursor-pointer whitespace-nowrap text-xs font-medium text-[var(--neon-orange)] hover:underline"
+                >
+                  Exportar Top 15
+                </button>
+              )}
+            </div>
             {candidates.length === 0 && <p className="text-sm text-[var(--text-faint)]">Nadie ha propuesto nada todavía.</p>}
             <div className="space-y-2">
               {candidates.map(({ proposal, votes: voteCount }) => {
