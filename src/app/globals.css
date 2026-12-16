@@ -64,6 +64,18 @@ html {
   /* Bumps every rem-based text size (and most spacing) up ~12.5% app-wide —
    * simpler and more consistent than resizing each screen individually. */
   font-size: 118.75%;
+  /* No default gray tap-flash; buttons already have their own hover/active
+   * styles, and no double-tap zoom delay on interactive elements. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: fine) {
+  html {
+    /* Only for mouse/trackpad: suppresses page rubber-banding without
+     * touching touch devices, where this would also disable pull-to-refresh. */
+    overscroll-behavior: none;
+  }
 }
 
 @media (max-width: 768px) {

@@ -14,6 +14,7 @@ export function UsersView() {
   const [pwdModal, setPwdModal] = useState<{ name: string; password: string } | null>(null);
   const [changePwdFor, setChangePwdFor] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<Profile | null>(null);
+  const [copied, setCopied] = useState(false);
   const isAdmin = profile.app_role === "admin";
 
   async function removeMember(member: Profile) {
@@ -28,12 +29,12 @@ export function UsersView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-display text-4xl tracking-wide text-neon">Músicos</h1>
         <Button onClick={() => setAddOpen(true)}>+ Añadir músico</Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {roster.map((member) => (
           <div key={member.id} className="panel space-y-3 p-5">
             <div className="flex items-center gap-3">
@@ -80,7 +81,14 @@ export function UsersView() {
         }}
       />
 
-      <Modal open={!!pwdModal} onClose={() => setPwdModal(null)} title="Músico añadido">
+      <Modal
+        open={!!pwdModal}
+        onClose={() => {
+          setPwdModal(null);
+          setCopied(false);
+        }}
+        title="Músico añadido"
+      >
         <p className="text-sm text-[var(--text-muted)]">
           Comparte esta contraseña temporal con <strong>{pwdModal?.name}</strong> para su primer acceso. Podrá
           cambiarla luego desde su tarjeta.
@@ -88,13 +96,25 @@ export function UsersView() {
         <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--rust)] bg-[var(--rust-dim)] px-3 py-2.5">
           <code className="text-sm text-[var(--neon-amber)]">{pwdModal?.password}</code>
           <button
-            onClick={() => pwdModal && navigator.clipboard.writeText(pwdModal.password)}
+            onClick={() => {
+              if (!pwdModal) return;
+              navigator.clipboard.writeText(pwdModal.password);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }}
+            aria-live="polite"
             className="cursor-pointer text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
           >
-            Copiar
+            {copied ? "¡Copiado!" : "Copiar"}
           </button>
         </div>
-        <Button className="mt-4 w-full" onClick={() => setPwdModal(null)}>
+        <Button
+          className="mt-4 w-full"
+          onClick={() => {
+            setPwdModal(null);
+            setCopied(false);
+          }}
+        >
           Entendido
         </Button>
       </Modal>
@@ -181,21 +201,38 @@ function AddMemberModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <Label>Nombre</Label>
-          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <Label htmlFor="add-member-name">Nombre</Label>
+          <Input id="add-member-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </div>
         <div>
-          <Label>Email</Label>
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Label htmlFor="add-member-email">Email</Label>
+          <Input
+            id="add-member-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </div>
         <div>
-          <Label>Teléfono</Label>
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Label htmlFor="add-member-phone">Teléfono</Label>
+          <Input
+            id="add-member-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Instrumento / rol</Label>
-            <Select value={instrument} onChange={(e) => setInstrument(e.target.value as Instrument)}>
+            <Label htmlFor="add-member-instrument">Instrumento / rol</Label>
+            <Select
+              id="add-member-instrument"
+              value={instrument}
+              onChange={(e) => setInstrument(e.target.value as Instrument)}
+            >
               <option value="voz">Voz</option>
               <option value="guitarra">Guitarra</option>
               <option value="bajo">Bajo</option>
@@ -204,8 +241,8 @@ function AddMemberModal({
             </Select>
           </div>
           <div>
-            <Label>Permisos</Label>
-            <Select value={appRole} onChange={(e) => setAppRole(e.target.value as AppRole)}>
+            <Label htmlFor="add-member-role">Permisos</Label>
+            <Select id="add-member-role" value={appRole} onChange={(e) => setAppRole(e.target.value as AppRole)}>
               <option value="member">Miembro</option>
               <option value="admin">Admin</option>
             </Select>
@@ -257,8 +294,14 @@ function ChangePasswordModal({ member, onClose }: { member: Profile | null; onCl
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label>Nueva contraseña</Label>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Label htmlFor="new-password">Nueva contraseña</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
           {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
           <Button type="submit" className="w-full">
@@ -332,17 +375,27 @@ function EditProfileModal({
     <Modal open={!!member} onClose={onClose} title="Editar perfil">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <Label>Nombre</Label>
-          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <Label htmlFor="edit-member-name">Nombre</Label>
+          <Input id="edit-member-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </div>
         <div>
-          <Label>Teléfono</Label>
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Label htmlFor="edit-member-phone">Teléfono</Label>
+          <Input
+            id="edit-member-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Instrumento / rol</Label>
-            <Select value={instrument} onChange={(e) => setInstrument(e.target.value as Instrument)}>
+            <Label htmlFor="edit-member-instrument">Instrumento / rol</Label>
+            <Select
+              id="edit-member-instrument"
+              value={instrument}
+              onChange={(e) => setInstrument(e.target.value as Instrument)}
+            >
               <option value="voz">Voz</option>
               <option value="guitarra">Guitarra</option>
               <option value="bajo">Bajo</option>
@@ -352,8 +405,8 @@ function EditProfileModal({
           </div>
           {canEditRole && (
             <div>
-              <Label>Permisos</Label>
-              <Select value={appRole} onChange={(e) => setAppRole(e.target.value as AppRole)}>
+              <Label htmlFor="edit-member-role">Permisos</Label>
+              <Select id="edit-member-role" value={appRole} onChange={(e) => setAppRole(e.target.value as AppRole)}>
                 <option value="member">Miembro</option>
                 <option value="admin">Admin</option>
               </Select>

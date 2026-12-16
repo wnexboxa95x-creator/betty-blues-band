@@ -45,10 +45,12 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="panel-rust relative w-full max-w-sm space-y-4 p-7">
         <div>
-          <Label>Email</Label>
+          <Label htmlFor="login-email">Email</Label>
           <Input
+            id="login-email"
             type="email"
             autoComplete="email"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -56,8 +58,9 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <Label>Contraseña</Label>
+          <Label htmlFor="login-password">Contraseña</Label>
           <Input
+            id="login-password"
             type="password"
             autoComplete="current-password"
             required
@@ -67,7 +70,11 @@ export default function LoginPage() {
           />
         </div>
 
-        {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+        {error && (
+          <p role="alert" aria-live="polite" className="text-sm text-[var(--danger)]">
+            {error}
+          </p>
+        )}
 
         <Button type="submit" disabled={loading} className="w-full">
           {loading ? "Entrando…" : "Entrar"}

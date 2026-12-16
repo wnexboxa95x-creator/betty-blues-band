@@ -65,9 +65,12 @@ export function Textarea({
   );
 }
 
-export function Label({ children }: { children: React.ReactNode }) {
+export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+    <label
+      htmlFor={htmlFor}
+      className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+    >
       {children}
     </label>
   );
@@ -119,20 +122,27 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    // overflow-y-auto on the outer layer + min-h-full on the inner centering
+    // wrapper (instead of centering the scrollable layer itself) is what
+    // keeps a modal taller than the viewport reachable: with items-center
+    // directly on the scrollable element, the content that overflows above
+    // the fold has nowhere to scroll to and is permanently cut off.
+    <div className="fixed inset-0 z-50 overflow-y-auto p-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="panel relative z-10 w-full max-w-md p-6 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl tracking-wide">{title}</h2>
-          <button
-            onClick={onClose}
-            className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
-            aria-label="Cerrar"
-          >
-            ✕
-          </button>
+      <div className="relative z-10 flex min-h-full items-center justify-center">
+        <div className="panel w-full max-w-md p-6 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display text-2xl tracking-wide">{title}</h2>
+            <button
+              onClick={onClose}
+              className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              aria-label="Cerrar"
+            >
+              ✕
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
     </div>
   );

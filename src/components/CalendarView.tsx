@@ -105,7 +105,7 @@ export function CalendarView({
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-display text-4xl tracking-wide text-neon">Calendario</h1>
         <Button onClick={() => setModalOpen(true)}>+ Nuevo evento</Button>
       </div>
@@ -213,7 +213,7 @@ function EventCard({
 
         {canManage && (
           <button
-            onClick={() => onDelete(event.id)}
+            onClick={() => confirm(`¿Eliminar "${event.title}"?`) && onDelete(event.id)}
             className="cursor-pointer text-xs text-[var(--text-faint)] hover:text-[var(--danger)]"
           >
             Eliminar
@@ -326,36 +326,47 @@ function NewEventModal({
         }}
       >
         <div>
-          <Label>Tipo</Label>
-          <Select value={type} onChange={(e) => setType(e.target.value as EventType)}>
+          <Label htmlFor="event-type">Tipo</Label>
+          <Select id="event-type" value={type} onChange={(e) => setType(e.target.value as EventType)}>
             <option value="ensayo">Ensayo</option>
             <option value="concierto">Concierto</option>
             <option value="otro">Otro</option>
           </Select>
         </div>
         <div>
-          <Label>{type === "otro" ? "Título / asunto" : "Título"}</Label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder={type === "concierto" ? "Sala X — fecha de gira" : "Ensayo semanal"} />
+          <Label htmlFor="event-title">{type === "otro" ? "Título / asunto" : "Título"}</Label>
+          <Input
+            id="event-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            placeholder={type === "concierto" ? "Sala X — fecha de gira" : "Ensayo semanal"}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>Fecha</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            <Label htmlFor="event-date">Fecha</Label>
+            <Input id="event-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </div>
           <div>
-            <Label>Hora</Label>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <Label htmlFor="event-time">Hora</Label>
+            <Input id="event-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
         </div>
         {type !== "otro" && (
           <div>
-            <Label>Lugar</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Sala de ensayo, sala de conciertos…" />
+            <Label htmlFor="event-location">Lugar</Label>
+            <Input
+              id="event-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Sala de ensayo, sala de conciertos…"
+            />
           </div>
         )}
         <div>
-          <Label>Notas</Label>
-          <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Label htmlFor="event-notes">Notas</Label>
+          <Textarea id="event-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         {roster.length > 0 && (
           <div>

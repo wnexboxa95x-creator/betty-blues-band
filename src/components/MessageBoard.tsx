@@ -142,7 +142,7 @@ export function MessageBoard({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] flex-col md:h-[calc(100dvh-5rem)]">
+    <div className="flex h-[calc(100dvh-11rem)] flex-col md:h-[calc(100dvh-6.5rem)]">
       <h1 className="font-display mb-5 text-4xl tracking-wide text-neon">Mensajes</h1>
 
       <div className="scrollbar-thin flex-1 space-y-4 overflow-y-auto pr-1">
@@ -173,7 +173,7 @@ export function MessageBoard({
                   {mine && (
                     <button
                       onClick={() => removeMessage(m.id)}
-                      className="cursor-pointer opacity-0 group-hover:opacity-100 hover:text-[var(--danger)]"
+                      className="cursor-pointer hover:text-[var(--danger)]"
                     >
                       Eliminar
                     </button>
@@ -195,7 +195,7 @@ export function MessageBoard({
                       key={emoji}
                       onClick={() => toggleReaction(m.id, emoji)}
                       className={cn(
-                        "cursor-pointer rounded-full border px-1.5 py-0.5 text-xs leading-none",
+                        "inline-flex min-h-9 cursor-pointer items-center rounded-full border px-2.5 text-xs leading-none",
                         isMine
                           ? "border-[var(--neon-orange)] bg-[var(--rust-dim)]"
                           : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)]",
@@ -207,7 +207,7 @@ export function MessageBoard({
                   <button
                     onClick={() => setPickerFor((p) => (p === m.id ? null : m.id))}
                     aria-label="Añadir reacción"
-                    className="cursor-pointer rounded-full border border-[var(--border)] px-1.5 py-0.5 text-xs leading-none text-[var(--text-faint)] hover:text-[var(--text)]"
+                    className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] text-xs leading-none text-[var(--text-faint)] hover:text-[var(--text)]"
                   >
                     +
                   </button>
@@ -216,15 +216,15 @@ export function MessageBoard({
                 {pickerFor === m.id && (
                   <div
                     className={cn(
-                      "mt-1 flex gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 w-fit",
-                      mine && "ml-auto",
+                      "mt-1 flex max-w-full flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1",
+                      mine && "ml-auto justify-end",
                     )}
                   >
                     {EMOJI_OPTIONS.map((emoji) => (
                       <button
                         key={emoji}
                         onClick={() => toggleReaction(m.id, emoji)}
-                        className="cursor-pointer text-base leading-none hover:scale-125 transition-transform"
+                        className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-full text-base leading-none hover:scale-125 hover:bg-[var(--bg-elevated-2)] transition-transform"
                       >
                         {emoji}
                       </button>
@@ -249,7 +249,7 @@ export function MessageBoard({
               send();
             }
           }}
-          placeholder="Escribe un mensaje… **negrita**, *cursiva*, pega enlaces de YouTube/Spotify"
+          placeholder="Escribe un mensaje…"
           className="flex-1"
         />
         <Button onClick={send} disabled={sending || !draft.trim()}>

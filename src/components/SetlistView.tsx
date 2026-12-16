@@ -295,7 +295,11 @@ export function SetlistView({
                     <IconBtn onClick={() => moveSong(song.id, 1)} disabled={i === songs.length - 1} label="Bajar">
                       ↓
                     </IconBtn>
-                    <IconBtn onClick={() => removeSong(song.id)} label="Quitar" danger>
+                    <IconBtn
+                      onClick={() => confirm(`¿Quitar "${song.title}" del setlist?`) && removeSong(song.id)}
+                      label="Quitar"
+                      danger
+                    >
                       ✕
                     </IconBtn>
                   </div>
@@ -307,8 +311,9 @@ export function SetlistView({
         {isAdmin && (
           <form onSubmit={addSong} className="panel flex flex-wrap items-end gap-3 p-4">
             <div className="min-w-[160px] flex-1">
-              <Label>Enlace (YouTube o Spotify rellena el resto)</Label>
+              <Label htmlFor="song-link">Enlace (YouTube o Spotify rellena el resto)</Label>
               <Input
+                id="song-link"
                 value={newSong.link}
                 onChange={(e) => setNewSong((s) => ({ ...s, link: e.target.value }))}
                 onBlur={(e) => autofillFromLink(e.target.value, setNewSong, setFillingSong)}
@@ -316,12 +321,12 @@ export function SetlistView({
               />
             </div>
             <div className="min-w-[160px] flex-1">
-              <Label>{fillingSong ? "Título (buscando…)" : "Título"}</Label>
-              <Input value={newSong.title} onChange={(e) => setNewSong((s) => ({ ...s, title: e.target.value }))} />
+              <Label htmlFor="song-title">{fillingSong ? "Título (buscando…)" : "Título"}</Label>
+              <Input id="song-title" value={newSong.title} onChange={(e) => setNewSong((s) => ({ ...s, title: e.target.value }))} />
             </div>
             <div className="min-w-[140px] flex-1">
-              <Label>Artista</Label>
-              <Input value={newSong.artist} onChange={(e) => setNewSong((s) => ({ ...s, artist: e.target.value }))} />
+              <Label htmlFor="song-artist">Artista</Label>
+              <Input id="song-artist" value={newSong.artist} onChange={(e) => setNewSong((s) => ({ ...s, artist: e.target.value }))} />
             </div>
             <Button type="submit" size="sm">
               Añadir al setlist
@@ -331,7 +336,7 @@ export function SetlistView({
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Upcoming Hits — propón y vota
           </h2>
@@ -342,7 +347,7 @@ export function SetlistView({
 
         {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
           <div className="panel space-y-3 p-4">
             <h3 className="text-sm font-medium text-[var(--text-muted)]">Tus propuestas ({myProposals.length}/5)</h3>
             <div className="space-y-2">
@@ -358,17 +363,24 @@ export function SetlistView({
             {myProposals.length < 5 && (
               <form onSubmit={addProposal} className="space-y-2 border-t border-[var(--border)] pt-3">
                 <Input
+                  aria-label="Enlace de YouTube o Spotify"
                   placeholder="Enlace de YouTube o Spotify (rellena el título solo)"
                   value={newProposal.link}
                   onChange={(e) => setNewProposal((s) => ({ ...s, link: e.target.value }))}
                   onBlur={(e) => autofillFromLink(e.target.value, setNewProposal, setFillingProposal)}
                 />
                 <Input
+                  aria-label="Título del tema"
                   placeholder={fillingProposal ? "Buscando título…" : "Título del tema"}
                   value={newProposal.title}
                   onChange={(e) => setNewProposal((s) => ({ ...s, title: e.target.value }))}
                 />
-                <Input placeholder="Artista (opcional)" value={newProposal.artist} onChange={(e) => setNewProposal((s) => ({ ...s, artist: e.target.value }))} />
+                <Input
+                  aria-label="Artista"
+                  placeholder="Artista (opcional)"
+                  value={newProposal.artist}
+                  onChange={(e) => setNewProposal((s) => ({ ...s, artist: e.target.value }))}
+                />
                 <Button type="submit" size="sm" className="w-full">
                   Proponer tema
                 </Button>

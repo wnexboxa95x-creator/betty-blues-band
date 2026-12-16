@@ -54,6 +54,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-7xl">
       <ServiceWorkerRegister />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[var(--bg-elevated)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--text)]"
+      >
+        Saltar al contenido
+      </a>
       {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-[var(--border)] px-5 py-6 md:flex">
         <Link href="/">
@@ -92,6 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             onClick={handleLogout}
             title="Cerrar sesión"
+            aria-label="Cerrar sesión"
             className="cursor-pointer rounded-lg p-2 text-[var(--text-faint)] hover:bg-[var(--bg-elevated-2)] hover:text-[var(--danger)]"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4.5 w-4.5">
@@ -149,7 +156,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 px-4 pt-28 pb-16 md:px-10 md:pt-10">{children}</main>
+      <main id="main-content" className="min-w-0 flex-1 px-4 pt-28 pb-16 md:px-10 md:pt-10">
+        {children}
+      </main>
     </div>
   );
 }
